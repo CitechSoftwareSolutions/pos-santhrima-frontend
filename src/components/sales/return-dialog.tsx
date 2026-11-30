@@ -237,6 +237,7 @@ export function ReturnDialog({
 
     const slipItems: ReturnSlipItem[] = itemsToReturn.map((i) => ({
       productName: i.productName,
+      productNameSi: i.productNameSi,
       quantity: i.returnQty,
       unitPrice: i.unitPrice,
       refundAmount: i.lineRefund,

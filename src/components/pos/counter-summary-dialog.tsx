@@ -30,7 +30,7 @@ export function CounterSummaryDialog({
   onOpenChange,
   terminal,
 }: CounterSummaryDialogProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const settingsQuery = useStoreSettings();
 
   if (!summary) return null;
@@ -40,6 +40,7 @@ export function CounterSummaryDialog({
     printRegisterSummaryReport(summary, {
       settings: settingsQuery.data,
       terminal,
+      language,
     });
   }
 

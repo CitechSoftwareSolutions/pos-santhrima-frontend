@@ -288,6 +288,7 @@ export interface SaleItemDto {
   id: string;
   productId: string;
   productName: string;
+  productNameSi?: string | null;
   quantity: number;
   unitPrice: number;
   discountAmount: number;

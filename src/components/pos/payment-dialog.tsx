@@ -51,7 +51,7 @@ export function PaymentDialog({
   const createSale = useCreateSale();
   const { activeTerminal } = useActiveTerminal();
   const settingsQuery = useStoreSettings();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const getMethodLabel = (m: PaymentMethod) => {
     return t("paymentMethods", m as 1 | 2 | 3 | 4 | 5 | 6) || PaymentMethodLabels[m];
@@ -132,7 +132,7 @@ export function PaymentDialog({
           onOpenChange(false);
           const shouldPrint = activeTerminal?.autoPrintReceipt ?? true;
           if (shouldPrint) {
-            printReceipt(sale, { settings: settingsQuery.data, terminal: activeTerminal });
+            printReceipt(sale, { settings: settingsQuery.data, terminal: activeTerminal, language });
           }
         },
         onError: (err) => toast.error(getApiErrorMessage(err)),

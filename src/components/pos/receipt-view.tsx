@@ -71,28 +71,31 @@ export function ReceiptView({
           <span>{t("receipt", "item")}</span>
           <span>{t("common", "total")}</span>
         </div>
-        {sale.items.map((item) => (
-          <div key={item.id} className="flex justify-between items-start gap-2 text-xs">
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold break-words leading-tight">{item.productName}</p>
-              <p className="text-[11px] opacity-75 mt-0.5">
-                {item.quantity} x {formatCurrency(item.unitPrice)}
-                {item.discountAmount > 0 && ` (-${formatCurrency(item.discountAmount)})`}
-                {Boolean(item.returnedQuantity && item.returnedQuantity > 0) && (
-                  <span className="font-semibold text-amber-600 dark:text-amber-400 ml-1.5">
-                    ({item.returnedQuantity} {t("receipt", "returned")})
-                  </span>
-                )}
-              </p>
-              {Boolean(item.freeQuantity && item.freeQuantity > 0) && (
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
-                  {t("receipt", "free")}: {item.freeQuantity}x {item.promotionName || "Promotion"}
+        {sale.items.map((item) => {
+          const displayName = language === "si" ? (item.productNameSi?.trim() || item.productName) : item.productName;
+          return (
+            <div key={item.id} className="flex justify-between items-start gap-2 text-xs">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold break-words leading-tight">{displayName}</p>
+                <p className="text-[11px] opacity-75 mt-0.5">
+                  {item.quantity} x {formatCurrency(item.unitPrice)}
+                  {item.discountAmount > 0 && ` (-${formatCurrency(item.discountAmount)})`}
+                  {Boolean(item.returnedQuantity && item.returnedQuantity > 0) && (
+                    <span className="font-semibold text-amber-600 dark:text-amber-400 ml-1.5">
+                      ({item.returnedQuantity} {t("receipt", "returned")})
+                    </span>
+                  )}
                 </p>
-              )}
+                {Boolean(item.freeQuantity && item.freeQuantity > 0) && (
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
+                    {t("receipt", "free")}: {item.freeQuantity}x {item.promotionName || (language === "si" ? "විශේෂ දීමනාව" : "Promotion")}
+                  </p>
+                )}
+              </div>
+              <span className="shrink-0 font-semibold text-right">{formatCurrency(item.lineTotal)}</span>
             </div>
-            <span className="shrink-0 font-semibold text-right">{formatCurrency(item.lineTotal)}</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <Separator className="border-dashed border-current/30" />
