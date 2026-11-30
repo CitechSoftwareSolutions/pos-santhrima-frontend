@@ -42,9 +42,13 @@ export function printReceipt(sale: SaleDto, options?: PrintReceiptOptions) {
 
   const itemsHtml = sale.items
     .map(
-      (item) => `
+      (item) => {
+        const displayName = isSi
+          ? item.productNameSi?.trim() || item.productName
+          : item.productName;
+        return `
       <div style="margin-bottom: 4px;">
-        <div style="font-weight: 600; word-break: break-word;">${escapeHtml(item.productName)}</div>
+        <div style="font-weight: 600; word-break: break-word;">${escapeHtml(displayName)}</div>
         <div style="display: flex; justify-content: space-between; font-size: ${is58mm ? "10px" : "11px"}; color: #222;">
           <span>${item.quantity} x ${formatCurrency(item.unitPrice)}${
             item.discountAmount > 0 ? ` (-${formatCurrency(item.discountAmount)})` : ""
@@ -54,12 +58,13 @@ export function printReceipt(sale: SaleDto, options?: PrintReceiptOptions) {
         ${
           item.freeQuantity && item.freeQuantity > 0
             ? `<div style="font-size: ${is58mm ? "10px" : "11px"}; font-weight: 600; color: #15803d; margin-top: 1px;">
-                ${isSi ? translations.si.receipt.free : "Free"}: ${item.freeQuantity}x ${escapeHtml(item.promotionName || "Promotion")}
+                ${isSi ? translations.si.receipt.free : "Free"}: ${item.freeQuantity}x ${escapeHtml(item.promotionName || (isSi ? "විශේෂ දීමනාව" : "Promotion"))}
               </div>`
             : ""
         }
       </div>
-    `,
+    `;
+      }
     )
     .join("");
 
@@ -385,6 +390,7 @@ function escapeHtml(str: string): string {
 
 export interface ReturnSlipItem {
   productName: string;
+  productNameSi?: string | null;
   quantity: number;
   unitPrice: number;
   refundAmount: number;
@@ -401,12 +407,16 @@ export function printReturnSlip(
   if (typeof window === "undefined") return;
 
   const { settings, terminal } = options || {};
+  const lang = options?.language || useLanguageStore.getState().language || "en";
+  const isSi = lang === "si";
+  const receiptTrans = isSi ? translations.si.receipt : translations.en.receipt;
+
   const paperWidth = terminal?.paperWidth || settings?.defaultPaperWidth || "80mm";
   const is58mm = paperWidth === "58mm";
   const containerWidth = is58mm ? "48mm" : "74mm";
   const fontSize = is58mm ? "11px" : "12px";
 
-  const storeName = settings?.storeName || "සන්ත්‍රිමා ස්ටෝර්ස්";
+  const storeName = settings?.storeName || (isSi ? "සන්ත්‍රිමා ස්ටෝර්ස්" : "Santhrima Stores");
   const storeAddress = settings?.storeAddress || "";
   const storePhone = settings?.storePhone || "";
 
@@ -414,15 +424,20 @@ export function printReturnSlip(
 
   const itemsHtml = returnItems
     .map(
-      (item) => `
+      (item) => {
+        const displayName = isSi
+          ? item.productNameSi?.trim() || item.productName
+          : item.productName;
+        return `
       <div style="margin-bottom: 4px;">
-        <div style="font-weight: 600; word-break: break-word;">${escapeHtml(item.productName)}</div>
+        <div style="font-weight: 600; word-break: break-word;">${escapeHtml(displayName)}</div>
         <div style="display: flex; justify-content: space-between; font-size: ${is58mm ? "10px" : "11px"}; color: #222;">
-          <span>${item.quantity} returned @ ${formatCurrency(item.unitPrice)}</span>
+          <span>${item.quantity} ${isSi ? "ආපසු" : "returned"} @ ${formatCurrency(item.unitPrice)}</span>
           <span style="font-weight: 600;">-${formatCurrency(item.refundAmount)}</span>
         </div>
       </div>
-    `,
+    `;
+      }
     )
     .join("");
 
@@ -443,7 +458,7 @@ export function printReturnSlip(
             height: auto !important;
           }
           body {
-            font-family: 'Nirmala UI', 'Courier New', Courier, monospace, sans-serif;
+            font-family: 'Noto Sans Sinhala', 'Nirmala UI', 'Courier New', Courier, monospace, sans-serif;
             width: ${containerWidth};
             max-width: ${containerWidth};
             margin: 0 auto;
@@ -481,12 +496,12 @@ export function printReturnSlip(
         <div class="text-center">
           <div class="title">${escapeHtml(storeName)}</div>
           ${storeAddress ? `<div class="subtitle">${escapeHtml(storeAddress)}</div>` : ""}
-          ${storePhone ? `<div class="subtitle">Tel: ${escapeHtml(storePhone)}</div>` : ""}
+          ${storePhone ? `<div class="subtitle">${receiptTrans.tel}: ${escapeHtml(storePhone)}</div>` : ""}
           <div style="margin: 6px auto 3px auto; border: 2px solid #000; padding: 4px 6px; font-weight: 800; font-size: ${is58mm ? "12px" : "13px"}; letter-spacing: 0.5px; text-transform: uppercase; width: 95%;">
-            *** OFFICIAL RETURN SLIP ***
+            ${receiptTrans.returnSlipTitle}
           </div>
           <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; margin-bottom: 2px;">
-            CUSTOMER REFUND & CREDIT VOUCHER
+            ${receiptTrans.returnSlipSubtitle}
           </div>
         </div>
 
@@ -494,26 +509,26 @@ export function printReturnSlip(
 
         <!-- SALE & RETURN METADATA -->
         <div class="row">
-          <span>Orig Receipt #:</span>
+          <span>${receiptTrans.origReceiptNo}:</span>
           <span class="bold">${escapeHtml(sale.saleNumber)}</span>
         </div>
         <div class="row">
-          <span>Return Date:</span>
+          <span>${receiptTrans.returnDate}:</span>
           <span>${formatDate(new Date().toISOString())}</span>
         </div>
         <div class="row">
-          <span>Cashier:</span>
+          <span>${receiptTrans.cashier}:</span>
           <span>${escapeHtml(sale.cashierName)}</span>
         </div>
-        ${counterName ? `<div class="row"><span>Counter:</span><span>${escapeHtml(counterName)}</span></div>` : ""}
-        ${sale.customerName ? `<div class="row"><span>Customer:</span><span class="bold">${escapeHtml(sale.customerName)}</span></div>` : ""}
+        ${counterName ? `<div class="row"><span>${receiptTrans.counter}:</span><span>${escapeHtml(counterName)}</span></div>` : ""}
+        ${sale.customerName ? `<div class="row"><span>${receiptTrans.customer}:</span><span class="bold">${escapeHtml(sale.customerName)}</span></div>` : ""}
 
         <div class="divider"></div>
 
         <!-- ITEMS HEADER -->
         <div class="row bold" style="font-size: ${is58mm ? "10px" : "11px"}; text-transform: uppercase;">
-          <span>Returned Items</span>
-          <span>Refund</span>
+          <span>${receiptTrans.returnedItems}</span>
+          <span>${receiptTrans.refund}</span>
         </div>
         <div class="divider" style="margin: 2px 0 4px 0;"></div>
 
@@ -523,24 +538,28 @@ export function printReturnSlip(
         <div class="double-divider"></div>
 
         <div class="total-row">
-          <span>TOTAL REFUND:</span>
-          <span>${formatCurrency(totalRefund)}</span>
+          <span>${receiptTrans.totalRefund}:</span>
+          <span>-${formatCurrency(totalRefund)}</span>
         </div>
 
         <div class="double-divider"></div>
 
         <div class="row">
-          <span>Refund Method:</span>
-          <span class="bold">${PaymentMethodLabels[refundMethod] || "Cash"}</span>
+          <span>${receiptTrans.refundMethod}:</span>
+          <span class="bold">${escapeHtml(
+            isSi
+              ? (translations.si.paymentMethods as any)[refundMethod] || PaymentMethodLabels[refundMethod]
+              : PaymentMethodLabels[refundMethod] || "Cash"
+          )}</span>
         </div>
-        ${reason ? `<div class="row"><span>Reason:</span><span>${escapeHtml(reason)}</span></div>` : ""}
+        ${reason ? `<div class="row"><span>${receiptTrans.reason}:</span><span>${escapeHtml(reason)}</span></div>` : ""}
 
         <div class="divider" style="margin-top: 12px;"></div>
 
         <div style="margin-top: 16px; padding-top: 8px; border-top: 1px dotted #000;">
           <div style="font-size: 10px; display: flex; justify-content: space-between;">
-            <span>Customer Signature</span>
-            <span>Date</span>
+            <span>${receiptTrans.customerSignature}</span>
+            <span>${receiptTrans.cashierSignature}</span>
           </div>
           <div style="height: 18px;"></div>
         </div>
@@ -555,10 +574,10 @@ export function printReturnSlip(
         </div>
 
         <div class="text-center" style="margin-top: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase;">
-          *** THIS IS A RETURN SLIP - NOT A SALE RECEIPT ***
+          ${isSi ? "*** මෙම පත්‍රිකාව ආපසු ගැනීමේ ලියවිල්ලකි - විකුණුම් බිල්පතක් නොවේ ***" : "*** THIS IS A RETURN SLIP - NOT A SALE RECEIPT ***"}
         </div>
         <div class="text-center" style="margin-top: 2px; font-size: 9px; opacity: 0.8;">
-          Returned items have been restored to store inventory.
+          ${receiptTrans.returnDisclaimer}
         </div>
 
         <div style="height: 18mm; width: 100%;" aria-hidden="true"></div>
@@ -628,12 +647,17 @@ export function printRegisterSummaryReport(
   if (typeof window === "undefined") return;
 
   const { settings, terminal } = options || {};
+  const lang = options?.language || useLanguageStore.getState().language || "en";
+  const isSi = lang === "si";
+  const summaryTrans = isSi ? translations.si.counterSummary : translations.en.counterSummary;
+  const receiptTrans = isSi ? translations.si.receipt : translations.en.receipt;
+
   const paperWidth = terminal?.paperWidth || settings?.defaultPaperWidth || "80mm";
   const is58mm = paperWidth === "58mm";
   const containerWidth = is58mm ? "48mm" : "74mm";
   const fontSize = is58mm ? "11px" : "12px";
 
-  const storeName = settings?.storeName || "සන්ත්‍රිමා ස්ටෝර්ස්";
+  const storeName = settings?.storeName || (isSi ? "සන්ත්‍රිමා ස්ටෝර්ස්" : "Santhrima Stores");
   const storeAddress = settings?.storeAddress || "";
   const storePhone = settings?.storePhone || "";
 
@@ -653,7 +677,7 @@ export function printRegisterSummaryReport(
     <html>
       <head>
         <meta charset="utf-8" />
-        <title>Daily Counter Summary - ${summary.counterName}</title>
+        <title>${escapeHtml(summaryTrans.title)} - ${summary.counterName}</title>
         <style>
           @page {
             size: auto;
@@ -677,7 +701,7 @@ export function printRegisterSummaryReport(
             overflow: visible !important;
           }
           body {
-            font-family: 'Nirmala UI', 'Courier New', Courier, monospace, sans-serif;
+            font-family: 'Noto Sans Sinhala', 'Nirmala UI', 'Courier New', Courier, monospace, sans-serif;
             width: ${containerWidth};
             max-width: ${containerWidth};
             margin: 0 auto;
@@ -723,44 +747,44 @@ export function printRegisterSummaryReport(
         <div class="text-center">
           <div class="title">${escapeHtml(storeName)}</div>
           ${storeAddress ? `<div class="subtitle">${escapeHtml(storeAddress)}</div>` : ""}
-          ${storePhone ? `<div class="subtitle">Tel: ${escapeHtml(storePhone)}</div>` : ""}
-          <div class="report-tag">Daily Counter Summary</div>
+          ${storePhone ? `<div class="subtitle">${receiptTrans.tel}: ${escapeHtml(storePhone)}</div>` : ""}
+          <div class="report-tag">${escapeHtml(summaryTrans.title)}</div>
         </div>
 
         <div class="divider"></div>
 
         <div class="row">
-          <span>Counter:</span>
+          <span>${receiptTrans.counter}:</span>
           <span class="bold">${escapeHtml(summary.counterName)} ${summary.terminalCode ? `(${escapeHtml(summary.terminalCode)})` : ""}</span>
         </div>
         <div class="row">
-          <span>Cashier:</span>
+          <span>${receiptTrans.cashier}:</span>
           <span>${escapeHtml(summary.cashierName)}</span>
         </div>
         <div class="row">
-          <span>Opened:</span>
+          <span>${isSi ? "විවෘත කළේ" : "Opened"}:</span>
           <span>${formatDate(summary.openedAt)}</span>
         </div>
         <div class="row">
-          <span>Closed:</span>
+          <span>${isSi ? "වැසුවේ" : "Closed"}:</span>
           <span>${formatDate(summary.closedAt)}</span>
         </div>
 
         <div class="divider"></div>
 
         <div class="row">
-          <span>Total Bills:</span>
+          <span>${summaryTrans.billsCount}:</span>
           <span class="bold">${summary.totalSalesCount}</span>
         </div>
         <div class="row">
-          <span>Gross Sales:</span>
+          <span>${isSi ? "දළ විකුණුම්" : "Gross Sales"}:</span>
           <span>${formatCurrency(summary.subTotal)}</span>
         </div>
         ${
           summary.totalDiscount > 0
             ? `
         <div class="row">
-          <span>Total Discount:</span>
+          <span>${summaryTrans.discountsGiven}:</span>
           <span>-${formatCurrency(summary.totalDiscount)}</span>
         </div>`
             : ""
@@ -769,7 +793,7 @@ export function printRegisterSummaryReport(
           summary.totalTax > 0
             ? `
         <div class="row">
-          <span>Total Tax:</span>
+          <span>${isSi ? "බදු එකතුව" : "Total Tax"}:</span>
           <span>${formatCurrency(summary.totalTax)}</span>
         </div>`
             : ""
@@ -777,13 +801,13 @@ export function printRegisterSummaryReport(
 
         <div class="divider"></div>
         <div class="total-row">
-          <span>NET REVENUE:</span>
+          <span>${isSi ? "ශුද්ධ ආදායම" : "NET REVENUE"}:</span>
           <span>${formatCurrency(summary.totalRevenue)}</span>
         </div>
         <div class="divider"></div>
 
         <div class="bold" style="font-size: 11px; text-transform: uppercase; margin-bottom: 4px;">
-          Payments by Method:
+          ${isSi ? "ගෙවීම් ක්‍රම අනුව" : "Payments by Method"}:
         </div>
         ${paymentMethodsHtml}
 
@@ -792,7 +816,7 @@ export function printRegisterSummaryReport(
             ? `
         <div class="divider"></div>
         <div class="bold" style="font-size: 11px; text-transform: uppercase; margin-bottom: 4px;">
-          Promotions Given:
+          ${isSi ? "ලබාදුන් විශේෂ දීමනා" : "Promotions Given"}:
         </div>
         ${summary.promotions
           .map(
@@ -812,7 +836,7 @@ export function printRegisterSummaryReport(
         <div class="double-divider"></div>
 
         <div class="text-center subtitle" style="margin-top: 6px;">
-          Printed: ${new Date().toLocaleString()}
+          ${isSi ? "මුද්‍රිත දිනය" : "Printed"}: ${new Date().toLocaleString()}
         </div>
 
         <!-- FEED BUFFER (Ensures bottom of report clears physical tear-bar/cutter) -->
@@ -996,7 +1020,7 @@ export function printSalesSummaryReport(
             overflow: visible !important;
           }
           body {
-            font-family: 'Nirmala UI', 'Courier New', Courier, monospace, sans-serif;
+            font-family: 'Noto Sans Sinhala', 'Nirmala UI', 'Courier New', Courier, monospace, sans-serif;
             width: ${containerWidth};
             max-width: ${containerWidth};
             margin: 0 auto;

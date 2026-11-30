@@ -20,6 +20,7 @@ import { printReceipt } from "@/lib/receipt-printer";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { useAuthStore } from "@/store/auth-store";
 import { ROLES, SaleStatus } from "@/lib/types";
+import { useTranslation } from "@/i18n/use-translation";
 
 export function SaleDetailDialog({
   saleId,
@@ -31,6 +32,7 @@ export function SaleDetailDialog({
   const sale = useSale(saleId ?? undefined);
   const settingsQuery = useStoreSettings();
   const deleteSale = useDeleteSale();
+  const { t, language } = useTranslation();
   const canManage = useAuthStore((s) => s.hasRole(ROLES.Admin, ROLES.Manager));
   const canReturn = useAuthStore((s) => s.hasRole(ROLES.Admin, ROLES.Manager, ROLES.Cashier));
 
@@ -135,11 +137,11 @@ export function SaleDetailDialog({
                   className="gap-1.5 text-xs h-8"
                   onClick={() => {
                     if (sale.data) {
-                      printReceipt(sale.data, { settings: settingsQuery.data });
+                      printReceipt(sale.data, { settings: settingsQuery.data, language });
                     }
                   }}
                 >
-                  <Printer className="size-3.5" /> Print
+                  <Printer className="size-3.5" /> {t("common", "print")}
                 </Button>
 
                 {canProcessReturn && (

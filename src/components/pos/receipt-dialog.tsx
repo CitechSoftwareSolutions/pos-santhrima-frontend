@@ -25,7 +25,7 @@ export function ReceiptDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const settingsQuery = useStoreSettings();
   const { activeTerminal } = useActiveTerminal();
 
@@ -34,6 +34,7 @@ export function ReceiptDialog({
     printReceipt(sale, {
       settings: settingsQuery.data,
       terminal: activeTerminal,
+      language,
     });
   };
 
